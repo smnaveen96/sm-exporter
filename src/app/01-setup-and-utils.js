@@ -46,6 +46,7 @@
       return {
         jpeg: checked('jpeg'),
         pdfImage: checked('pdf-image'),
+        pdfImageMode: document.getElementById('pdf-image-mode').value, // 'merged' | 'individual'
         webp: checked('webp'),
         png: checked('png'),
         svg: checked('svg'),
@@ -71,7 +72,7 @@
     // plugin opens the way it was left. Nothing is ever ticked that the user did not tick.
     const STORAGE_SETTINGS_KEY = 'tier2-export-settings'
     const SETTING_CHECKBOXES = ['jpeg', 'pdf-image', 'png', 'webp', 'svg', 'pdf-vector', 'compress-pdf']
-    const SETTING_SELECTS = ['jpeg-scale', 'png-scale', 'webp-scale', 'compress-level', 'pdf-mode']
+    const SETTING_SELECTS = ['jpeg-scale', 'png-scale', 'webp-scale', 'compress-level', 'pdf-mode', 'pdf-image-mode']
     let settingsLoaded = false
     // Resolves once the first 'storage' reply arrives from the plugin's main thread (where the saved
     // last-used folder actually lives). Opening the picker before that reply lands used to mark the
@@ -581,18 +582,9 @@
       select.addEventListener('sync', sync)
       sync()
     })
-    // The info tooltip next to the PDF type pill follows the chosen type.
-    const PDF_MODE_TIPS = { merged: 'All frames in one PDF', individual: 'One PDF per frame' }
+    // The two PDF type pills (PDF — Image and PDF) say what they do themselves: Merged or Individual.
     const pdfModeSelect = document.getElementById('pdf-mode')
-    function syncPdfModeTip() {
-      const tip = PDF_MODE_TIPS[pdfModeSelect.value] || PDF_MODE_TIPS.merged
-      document.getElementById('pdf-vector-tip').textContent = tip
-      document.getElementById('pdf-vector-info').setAttribute('aria-label', `About ${pdfModeSelect.options[pdfModeSelect.selectedIndex].text} PDF: ${tip}`)
-      refreshTooltip() // in case it's this icon's tooltip that's open right now and the type just changed
-    }
-    pdfModeSelect.addEventListener('change', syncPdfModeTip)
-    pdfModeSelect.addEventListener('sync', syncPdfModeTip)
-    syncPdfModeTip()
+    const pdfImageModeSelect = document.getElementById('pdf-image-mode')
     const compressToggle = document.getElementById('compress-toggle')
     const compressInput = document.getElementById('compress-pdf')
     const compressLevelPill = document.getElementById('compress-level-pill')

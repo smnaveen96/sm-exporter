@@ -21,22 +21,14 @@
     // Custom rather than the native title: it appears quickly, goes away on click, and can say WHY a
     // button is off. A greyed-out Export or cloud button explains itself on hover and on click; an
     // enabled Export button needs none (it has a label), an enabled cloud button says what it does.
-    // The PDF — Image / PDF (vector) info icons ride the same shared, fixed-position tooltip element —
-    // their own small CSS tooltip used to get clipped by #export-panel's .collapse-inner (always
-    // overflow:hidden, for the collapse height animation), however it was aimed; a position:fixed tip
-    // isn't inside that box at all, so it just renders wherever there's room, flipping above/below by
-    // the same rule the Export/upload buttons already use.
+    // One shared, fixed-position tooltip for the Export and upload buttons: position:fixed keeps it clear of
+    // #export-panel's .collapse-inner (always overflow:hidden, for the collapse animation), and it flips
+    // above or below the button depending on where there's room.
     tooltipEl = document.getElementById('tooltip')
-    const pdfImageInfo = document.getElementById('pdf-image-info')
-    const pdfVectorInfo = document.getElementById('pdf-vector-info')
-    const tipTargets = [exportButton, driveSubmit, pdfImageInfo, pdfVectorInfo]
+    const tipTargets = [exportButton, driveSubmit]
     let tipHoldTimer = 0
 
     function tooltipTextFor(target) {
-      if (target === pdfImageInfo || target === pdfVectorInfo) {
-        const tip = target.querySelector('.info-tip')
-        return tip ? tip.textContent : ''
-      }
       if (busy) return ''
       if (selectedCount === 0) return 'Select frames first'
       if (!anyFormatSelected()) return 'Choose a format first'

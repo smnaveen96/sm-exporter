@@ -288,9 +288,6 @@
     .option input:checked + .check::after { opacity: 1; transform: translateY(-1px) rotate(-45deg) scale(1); }
     .option input:focus-visible + .check { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--black); }
     .option-row { display: flex; align-items: center; gap: 6px; min-height: 43px; position: relative; }
-    .info-icon { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: default; margin-left: -9px; }
-    .info-icon:hover, .info-icon:focus-visible { color: var(--black); outline: none; }
-    .info-icon:focus-visible { box-shadow: 0 0 0 2px var(--black); }
     /* The tooltip text itself now shows through the shared fixed-position #tooltip element (see the
        "Button tooltips" JS below) instead of this span popping up in place: that span's own CSS tooltip
        was positioned relative to the option row, but the row lives inside #export-panel's
@@ -299,9 +296,6 @@
        long before it ran out of actual window to render in. A position:fixed tooltip anchored to the
        viewport sidesteps that clipping entirely, wherever the icon sits. This span just carries the
        text for the shared tooltip to read, and stays for screen readers via aria-describedby. */
-    .info-tip { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-    #pdf-image-info { margin-left: -6px; }
-    #pdf-vector-info { margin-left: 0; margin-right: 0; }
     /* Compress + level sit flush right so their right edge lines up with the SVG label above. */
     #compress-toggle { margin-left: 0; }
     .compress-level { margin-right: 0; margin-left: 0; }
@@ -1587,3 +1581,8 @@
     @media (prefers-reduced-motion: reduce) { .button-dots i { animation: none !important; opacity: .8; } }
     #export-button.is-busy .button-content { gap: 6px; }
     .button-dots { align-items: flex-end; padding-bottom: 3.5px; box-sizing: border-box; } /* on the text's baseline, like an ellipsis */
+
+    /* Without the PDF info icons: the PDF — Image pill sits a little closer to its label so "Individual" ends at
+       the panel's edge, and Compress keeps the same breathing room after the PDF pill that the icon used to give. */
+    .option-row-triple .pdf-mode-pill { margin-left: 3px; }
+    #compress-toggle { margin-left: 12px; }

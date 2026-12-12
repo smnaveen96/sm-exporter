@@ -60,7 +60,7 @@
       const scale = (id) => { const select = document.getElementById(id); return select ? ` ${select.options[select.selectedIndex].text}` : '' }
       const parts = []
       if (checked('jpeg')) parts.push(`JPEG${scale('jpeg-scale')}`)
-      if (checked('pdf-image')) parts.push('PDF — Image')
+      if (checked('pdf-image')) { const mode = document.getElementById('pdf-image-mode'); parts.push(`PDF — Image ${mode.options[mode.selectedIndex].text}`) }
       if (checked('png')) parts.push(`PNG${scale('png-scale')}`)
       if (checked('webp')) parts.push(`WebP${scale('webp-scale')}`)
       if (checked('svg')) parts.push('SVG')

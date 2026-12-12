@@ -133,13 +133,36 @@
         if (options.pdfVector && source.pdf) { vectorPages.push(asBytes(source.pdf)); vectorIndexes.push(sourceIndex) }
       }
       const bothPdfs = options.pdfImage && options.pdfVector && vectorPages.length > 0
+      // Individual PDFs (either kind) are named after their frames. With several frames, "Card" for the first
+      // "Card" frame, then "Card 2", and so on; when both kinds are made, the vector ones end in " — Vector".
+      const order = Array.isArray(options.order) ? options.order : []
+      const framesKnown = order.length === message.rasterSources.length // only trust the names when every page lines up with a frame
+      const taken = new Set()
+      const frameFileName = (sourceIndex, suffix) => {
+        const source = message.rasterSources[sourceIndex]
+        const stem = (stripExportExtension((framesKnown && frameNames[order[sourceIndex]]) || '') || source.baseName || String(sourceIndex + 1).padStart(2, '0')) + suffix
+        let name = normalizedFilename(stem, 'pdf', source.baseName || 'Export')
+        for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = normalizedFilename(`${stem} ${n}`, 'pdf', 'Export') // same frame name twice
+        taken.add(name.toLowerCase())
+        return name
+      }
       if (options.pdfImage) {
-        exportPhase('Building PDF — Image…')
-        files.push({
-          name: normalizedFilename(pdfName, 'pdf', 'Export'),
-          mime: 'application/pdf',
-          bytes: buildRasterPdf(pdfImages),
-        })
+        const imageIndividual = options.pdfImageMode === 'individual' && pdfImages.length > 1
+        if (imageIndividual) {
+          for (const file of files) taken.add(file.name.toLowerCase())
+          for (let i = 0; i < pdfImages.length; i += 1) {
+            throwIfExportCancelled()
+            exportPhase(`Creating PDF — Image ${i + 1} of ${pdfImages.length}…`)
+            files.push({ name: frameFileName(i, ''), mime: 'application/pdf', bytes: buildRasterPdf([pdfImages[i]]) })
+          }
+        } else {
+          exportPhase('Building PDF — Image…')
+          files.push({
+            name: normalizedFilename(pdfName, 'pdf', 'Export'),
+            mime: 'application/pdf',
+            bytes: buildRasterPdf(pdfImages),
+          })
+        }
       }
       if (options.pdfVector && vectorPages.length > 0) {
         // PDF — Individual with several frames: one PDF per frame, named after the frame.
@@ -148,19 +171,11 @@
         const compress = options.compressPdf ? (options.compressLevel === 'smaller' ? 'smaller' : 'default') : false
         exportPhase(options.compressPdf ? 'Compressing PDF…' : (individual ? 'Creating PDFs…' : 'Merging PDF…'))
         if (individual) {
-          const order = Array.isArray(options.order) ? options.order : []
-          const framesKnown = order.length === message.rasterSources.length // only trust the names when every page lines up with a frame
-          const taken = new Set(files.map((file) => file.name.toLowerCase()))
+          for (const file of files) taken.add(file.name.toLowerCase())
           for (let i = 0; i < vectorPages.length; i += 1) {
             throwIfExportCancelled()
             exportPhase(`${options.compressPdf ? 'Compressing' : 'Creating'} PDF ${i + 1} of ${vectorPages.length}…`)
-            const sourceIndex = vectorIndexes[i]
-            const source = message.rasterSources[sourceIndex]
-            const stem = stripExportExtension((framesKnown && frameNames[order[sourceIndex]]) || '') || source.baseName || String(i + 1).padStart(2, '0')
-            let name = normalizedFilename(stem, 'pdf', source.baseName || 'Export')
-            // Same frame name twice: "Card", "Card 2", "Card 3"
-            for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = normalizedFilename(`${stem} ${n}`, 'pdf', 'Export')
-            taken.add(name.toLowerCase())
+            const name = frameFileName(vectorIndexes[i], options.pdfImage ? ' — Vector' : '')
             files.push({ name, mime: 'application/pdf', bytes: await buildVectorPdf([vectorPages[i]], compress) })
           }
         } else {
