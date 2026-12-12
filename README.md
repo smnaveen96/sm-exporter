@@ -1,4 +1,4 @@
-# SM exporter 3.0
+# SM exporter 3.1
 
 A Figma plugin for exporting social-media creatives. Select frames, pick formats (JPEG, PNG, WebP, SVG, PDF),
 then download them or upload them straight to a Google Drive folder.
@@ -64,7 +64,7 @@ src/
   app/             the plugin's own UI code, split by feature:
     01-setup-and-utils.js               shared constants, settings, export-driving helpers
     02a-png-codec.js                    lossless PNG optimisation + palette quantisation
-    02b-vector-pdf.js                   vector PDF merge/dedup + path-data rounding
+    02b-vector-pdf.js                   vector PDF merge/dedup, blend fix, text cleanup, rounding
     02c-jpeg-encoder.js                 the baseline JPEG encoder
     02d-generate-files.js               from Figma's renders to the final files (JPEG/PNG/WebP/SVG/PDF)
     03a-drive-upload.js                 Google Drive upload, the file name field, button tooltips
