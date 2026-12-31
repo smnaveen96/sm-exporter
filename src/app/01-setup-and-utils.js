@@ -95,9 +95,11 @@
     // (My Drive, Shared with me, Shared drives, Starred), so going back to the top is remembered too.
     let lastFolder = null       // loaded from storage, applied once the picker first opens
     let lastFolderApplied = false
-    function saveLastFolder(id, name, tab) {
+    function saveLastFolder(id, name, tab, stack) {
       const place = { tab: tab || 'mine', id: id || null, name: id ? (name || 'Folder') : null }
-      if (lastFolder && lastFolder.id === place.id && (lastFolder.tab || 'mine') === place.tab) return
+      if (id && stack && stack.length) place.stack = stack.map((entry) => ({ id: entry.id, name: entry.name }))
+      const path = (p) => (p && p.stack ? p.stack.map((entry) => entry.id).join('/') : '')
+      if (lastFolder && lastFolder.id === place.id && (lastFolder.tab || 'mine') === place.tab && path(lastFolder) === path(place)) return
       lastFolder = place
       post({ type: 'storage-set', values: { [STORAGE_LAST_FOLDER_KEY]: lastFolder } })
     }

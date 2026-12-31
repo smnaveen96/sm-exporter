@@ -2583,9 +2583,11 @@ class SwipeAxis {
     // (My Drive, Shared with me, Shared drives, Starred), so going back to the top is remembered too.
     let lastFolder = null       // loaded from storage, applied once the picker first opens
     let lastFolderApplied = false
-    function saveLastFolder(id, name, tab) {
+    function saveLastFolder(id, name, tab, stack) {
       const place = { tab: tab || 'mine', id: id || null, name: id ? (name || 'Folder') : null }
-      if (lastFolder && lastFolder.id === place.id && (lastFolder.tab || 'mine') === place.tab) return
+      if (id && stack && stack.length) place.stack = stack.map((entry) => ({ id: entry.id, name: entry.name }))
+      const path = (p) => (p && p.stack ? p.stack.map((entry) => entry.id).join('/') : '')
+      if (lastFolder && lastFolder.id === place.id && (lastFolder.tab || 'mine') === place.tab && path(lastFolder) === path(place)) return
       lastFolder = place
       post({ type: 'storage-set', values: { [STORAGE_LAST_FOLDER_KEY]: lastFolder } })
     }
@@ -6370,9 +6372,16 @@ class SwipeAxis {
     // startDriveUpload. A move already in progress is left alone rather than hijacked out from under it.
     async function revealUploadedFiles(folder, fileIds) {
       if (!fileIds.length || pickerMove) return
-      pickerTab = 'mine'
-      pickerStack = [{ id: folder.id, name: folder.name }]
-      pickerRedoStack = []
+      // "Upload here" uploads to a folder already on the path, so keep the path up to it and Back goes up
+      // one level. A pasted link to some other folder opens that folder on its own, as before.
+      const onPath = pickerStack.findIndex((entry) => entry.id === folder.id)
+      if (onPath >= 0) {
+        if (onPath < pickerStack.length - 1) { pickerStack = pickerStack.slice(0, onPath + 1); pickerRedoStack = [] }
+      } else {
+        pickerTab = 'mine'
+        pickerStack = [{ id: folder.id, name: folder.name }]
+        pickerRedoStack = []
+      }
       pickerSearch.value = ''
       showDrawer('picker')
       await renderPicker()
@@ -8307,7 +8316,7 @@ class SwipeAxis {
         // Remember the last place visited on every successful navigation: into a folder, and back out to the
         // top of a tab too. Only saving folders left the plugin reopening an old folder after you'd gone back to
         // My Drive or over to Shared with me / Shared drives.
-        if (!pickerMove && !query) saveLastFolder(pickerStack.length ? container.id : null, container.name, pickerTab)
+        if (!pickerMove && !query) saveLastFolder(pickerStack.length ? container.id : null, container.name, pickerTab, pickerStack)
       } catch (error) {
         if (run !== pickerRun) return
         // The remembered folder (from a previous session) may since have been moved, renamed, or deleted —
@@ -8432,7 +8441,7 @@ class SwipeAxis {
           if (!response.ok) throw await driveError(response, 'folder creation')
           const made = await response.json()
           pickerFocusId = made.id
-          recordCreated({ id: made.id, name: made.name || folderName }, `Created folder “${made.name || folderName}”`)
+          recordCreated({ id: made.id, name: made.name || folderName }, `Created folder “${made.name || folderName}”`, true) // the new folder shows in the list; no Undo bar
           await renderPicker({ silent: true })
         } catch (error) {
           console.warn(LOG, 'Could not create the folder', error)
@@ -8466,7 +8475,10 @@ class SwipeAxis {
         lastFolderApplied = true
         if (lastFolder) {
           pickerTab = PICKER_ROOTS[lastFolder.tab] ? lastFolder.tab : 'mine'
-          pickerStack = lastFolder.id ? [{ id: lastFolder.id, name: lastFolder.name }] : []
+          const saved = Array.isArray(lastFolder.stack) ? lastFolder.stack.filter((entry) => entry && entry.id) : []
+          if (!lastFolder.id) pickerStack = []
+          else if (saved.length && saved[saved.length - 1].id === lastFolder.id) pickerStack = saved.map((entry) => ({ id: entry.id, name: entry.name || 'Folder' }))
+          else pickerStack = [{ id: lastFolder.id, name: lastFolder.name }] // older saves only kept the folder
         }
       }
       pickerSearch.value = '' // the place is remembered; an old search isn't
@@ -8924,7 +8936,7 @@ class SwipeAxis {
       undoStack.push(action)
       if (undoStack.length > UNDO_LIMIT) undoStack.shift()
       redoStack = []
-      showSnack(action.message, action)
+      if (!action.quiet) showSnack(action.message, action) // quiet ones can still be undone with Cmd/Ctrl+Z
     }
     async function runHistory(direction) {
       if (undoBusy || pickerMove) return
@@ -9030,9 +9042,10 @@ class SwipeAxis {
       })
     }
     // A copy or a new folder: undoing it moves it to the bin (recoverable there), redoing restores it.
-    function recordCreated(item, message) {
+    function recordCreated(item, message, quiet = false) {
       recordAction({
         message,
+        quiet,
         undoneMessage: `Moved “${item.name}” to the bin`,
         undo: () => patchEach([item.id], { trashed: true }, 'delete'),
         redo: () => patchEach([item.id], { trashed: false }, 'restore'),

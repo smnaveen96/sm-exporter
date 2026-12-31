@@ -610,9 +610,16 @@
     // startDriveUpload. A move already in progress is left alone rather than hijacked out from under it.
     async function revealUploadedFiles(folder, fileIds) {
       if (!fileIds.length || pickerMove) return
-      pickerTab = 'mine'
-      pickerStack = [{ id: folder.id, name: folder.name }]
-      pickerRedoStack = []
+      // "Upload here" uploads to a folder already on the path, so keep the path up to it and Back goes up
+      // one level. A pasted link to some other folder opens that folder on its own, as before.
+      const onPath = pickerStack.findIndex((entry) => entry.id === folder.id)
+      if (onPath >= 0) {
+        if (onPath < pickerStack.length - 1) { pickerStack = pickerStack.slice(0, onPath + 1); pickerRedoStack = [] }
+      } else {
+        pickerTab = 'mine'
+        pickerStack = [{ id: folder.id, name: folder.name }]
+        pickerRedoStack = []
+      }
       pickerSearch.value = ''
       showDrawer('picker')
       await renderPicker()

@@ -70,7 +70,7 @@
       undoStack.push(action)
       if (undoStack.length > UNDO_LIMIT) undoStack.shift()
       redoStack = []
-      showSnack(action.message, action)
+      if (!action.quiet) showSnack(action.message, action) // quiet ones can still be undone with Cmd/Ctrl+Z
     }
     async function runHistory(direction) {
       if (undoBusy || pickerMove) return
@@ -176,9 +176,10 @@
       })
     }
     // A copy or a new folder: undoing it moves it to the bin (recoverable there), redoing restores it.
-    function recordCreated(item, message) {
+    function recordCreated(item, message, quiet = false) {
       recordAction({
         message,
+        quiet,
         undoneMessage: `Moved “${item.name}” to the bin`,
         undo: () => patchEach([item.id], { trashed: true }, 'delete'),
         redo: () => patchEach([item.id], { trashed: false }, 'restore'),

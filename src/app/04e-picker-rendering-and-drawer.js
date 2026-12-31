@@ -52,7 +52,7 @@
         // Remember the last place visited on every successful navigation: into a folder, and back out to the
         // top of a tab too. Only saving folders left the plugin reopening an old folder after you'd gone back to
         // My Drive or over to Shared with me / Shared drives.
-        if (!pickerMove && !query) saveLastFolder(pickerStack.length ? container.id : null, container.name, pickerTab)
+        if (!pickerMove && !query) saveLastFolder(pickerStack.length ? container.id : null, container.name, pickerTab, pickerStack)
       } catch (error) {
         if (run !== pickerRun) return
         // The remembered folder (from a previous session) may since have been moved, renamed, or deleted —
@@ -177,7 +177,7 @@
           if (!response.ok) throw await driveError(response, 'folder creation')
           const made = await response.json()
           pickerFocusId = made.id
-          recordCreated({ id: made.id, name: made.name || folderName }, `Created folder “${made.name || folderName}”`)
+          recordCreated({ id: made.id, name: made.name || folderName }, `Created folder “${made.name || folderName}”`, true) // the new folder shows in the list; no Undo bar
           await renderPicker({ silent: true })
         } catch (error) {
           console.warn(LOG, 'Could not create the folder', error)
@@ -211,7 +211,10 @@
         lastFolderApplied = true
         if (lastFolder) {
           pickerTab = PICKER_ROOTS[lastFolder.tab] ? lastFolder.tab : 'mine'
-          pickerStack = lastFolder.id ? [{ id: lastFolder.id, name: lastFolder.name }] : []
+          const saved = Array.isArray(lastFolder.stack) ? lastFolder.stack.filter((entry) => entry && entry.id) : []
+          if (!lastFolder.id) pickerStack = []
+          else if (saved.length && saved[saved.length - 1].id === lastFolder.id) pickerStack = saved.map((entry) => ({ id: entry.id, name: entry.name || 'Folder' }))
+          else pickerStack = [{ id: lastFolder.id, name: lastFolder.name }] // older saves only kept the folder
         }
       }
       pickerSearch.value = '' // the place is remembered; an old search isn't
